@@ -1,0 +1,233 @@
+-- // Teleport + Secret Pose GUI with Linkvertise Key System & Resizable GUI by deg \\ --
+
+local player = game.Players.LocalPlayer
+
+-- ===== Services =====
+local UserInputService = game:GetService("UserInputService")
+
+-- ===== Linkvertise Keys =====
+local keyOptions = {
+    "https://link-hub.net/1384513/Nk0YvMUYiibA",
+    "https://link-hub.net/1384513/JYwgyy37xdFo"
+}
+
+-- ===== Player Key Data =====
+local keyFolder = player:WaitForChild("PlayerGui"):FindFirstChild("KeyData")
+if not keyFolder then
+    keyFolder = Instance.new("Folder")
+    keyFolder.Name = "KeyData"
+    keyFolder.Parent = player:WaitForChild("PlayerGui")
+end
+
+local assignedKey = keyFolder:FindFirstChild("AssignedKey")
+if not assignedKey then
+    assignedKey = Instance.new("StringValue")
+    assignedKey.Name = "AssignedKey"
+    assignedKey.Value = ""
+    assignedKey.Parent = keyFolder
+end
+
+local lastUsed = keyFolder:FindFirstChild("LastUsed")
+if not lastUsed then
+    lastUsed = Instance.new("NumberValue")
+    lastUsed.Name = "LastUsed"
+    lastUsed.Value = 0
+    lastUsed.Parent = keyFolder
+end
+
+local function isExpired()
+    return (os.time() - tonumber(lastUsed.Value)) >= 86400
+end
+
+-- ===== Key System GUI =====
+local keyGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+keyGui.Name = "KeySystemGUI"
+
+local keyFrame = Instance.new("Frame", keyGui)
+keyFrame.Size = UDim2.new(0, 450, 0, 200)
+keyFrame.Position = UDim2.new(0.5, -225, 0.5, -100)
+keyFrame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+keyFrame.AnchorPoint = Vector2.new(0.5,0.5)
+
+local keyTitle = Instance.new("TextLabel", keyFrame)
+keyTitle.Size = UDim2.new(1,0,0,50)
+keyTitle.Text = "Get your Linkvertise key!"
+keyTitle.TextColor3 = Color3.new(1,1,1)
+keyTitle.TextScaled = true
+keyTitle.BackgroundTransparency = 1
+
+local copyButton = Instance.new("TextButton", keyFrame)
+copyButton.Size = UDim2.new(0.4,0,0,50)
+copyButton.Position = UDim2.new(0.05,0,0.3,0)
+copyButton.Text = "Copy Link"
+copyButton.TextScaled = true
+copyButton.BackgroundColor3 = Color3.fromRGB(0,170,255)
+copyButton.TextColor3 = Color3.new(1,1,1)
+
+local keyBox = Instance.new("TextBox", keyFrame)
+keyBox.Size = UDim2.new(0.9,0,0,40)
+keyBox.Position = UDim2.new(0.05,0,0.55,0)
+keyBox.PlaceholderText = "Paste your key here"
+keyBox.Text = ""
+keyBox.TextScaled = true
+keyBox.BackgroundColor3 = Color3.fromRGB(50,50,50)
+keyBox.TextColor3 = Color3.new(1,1,1)
+
+local submitButton = Instance.new("TextButton", keyFrame)
+submitButton.Size = UDim2.new(0.5,0,0,40)
+submitButton.Position = UDim2.new(0.25,0,0.75,0)
+submitButton.Text = "Submit Key"
+submitButton.TextScaled = true
+submitButton.BackgroundColor3 = Color3.fromRGB(0,170,255)
+submitButton.TextColor3 = Color3.new(1,1,1)
+
+-- Copy Link Button
+copyButton.MouseButton1Click:Connect(function()
+    assignedKey.Value = keyOptions[math.random(1,#keyOptions)]
+    keyTitle.Text = "Link copied! Paste in browser"
+    keyTitle.TextColor3 = Color3.fromRGB(0,255,0)
+    print("Copy this link: " .. assignedKey.Value)
+end)
+
+-- Submit Key Button
+submitButton.MouseButton1Click:Connect(function()
+    local input = keyBox.Text
+    if input == assignedKey.Value then
+        if not isExpired() then
+            keyTitle.Text = "Key already used! Wait 24h"
+            keyTitle.TextColor3 = Color3.fromRGB(255,150,0)
+            return
+        end
+        lastUsed.Value = os.time()
+        keyGui:Destroy()
+        loadMainGUI()
+    else
+        keyTitle.Text = "Invalid key!"
+        keyTitle.TextColor3 = Color3.fromRGB(255,0,0)
+        keyBox.Text = ""
+    end
+end)
+
+-- ===== Main GUI Function =====
+function loadMainGUI()
+    local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+    gui.Name = "TPGui"
+
+    -- Main Frame
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 300, 0, 140)
+    frame.Position = UDim2.new(0.5, -150, 0.5, -70)
+    frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+    frame.AnchorPoint = Vector2.new(0.5,0.5)
+    frame.Active = true
+    frame.Draggable = true
+    frame.Parent = gui
+
+    -- Rainbow Border
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = 3
+    stroke.Parent = frame
+    task.spawn(function()
+        local hue = 0
+        while frame.Parent do
+            hue = (hue + 0.01) % 1
+            stroke.Color = Color3.fromHSV(hue,1,1)
+            task.wait(0.03)
+        end
+    end)
+
+    -- UICorner
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0,12)
+    corner.Parent = frame
+
+    -- TP Button
+    local tpBtn = Instance.new("TextButton")
+    tpBtn.Size = UDim2.new(0.8,0,0.2,0)
+    tpBtn.Position = UDim2.new(0.1,0,0.1,0)
+    tpBtn.BackgroundColor3 = Color3.fromRGB(200,50,50)
+    tpBtn.Text = "TP: OFF"
+    tpBtn.TextColor3 = Color3.new(1,1,1)
+    tpBtn.TextScaled = true
+    tpBtn.Font = Enum.Font.GothamBold
+    tpBtn.Parent = frame
+
+    local tpOn = false
+    tpBtn.MouseButton1Click:Connect(function()
+        tpOn = not tpOn
+        if tpOn then
+            tpBtn.Text = "TP: ON"
+            tpBtn.BackgroundColor3 = Color3.fromRGB(50,200,50)
+            task.spawn(function()
+                while tpOn do
+                    task.wait(0.1)
+                    if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                        player.Character.HumanoidRootPart.CFrame = CFrame.new(81.42, 546, 811.46)
+                    end
+                end
+            end)
+        else
+            tpBtn.Text = "TP: OFF"
+            tpBtn.BackgroundColor3 = Color3.fromRGB(200,50,50)
+        end
+    end)
+
+    -- Secret Pose Button
+    local secretBtn = Instance.new("TextButton", frame)
+    secretBtn.Size = UDim2.new(0.8,0,0.15,0)
+    secretBtn.Position = UDim2.new(0.1,0,0.65,0)
+    secretBtn.BackgroundColor3 = Color3.fromRGB(100,50,200)
+    secretBtn.Text = "Secret Pose"
+    secretBtn.TextColor3 = Color3.new(1,1,1)
+    secretBtn.TextScaled = true
+    secretBtn.Font = Enum.Font.GothamBold
+    secretBtn.Parent = frame
+
+    local track
+    secretBtn.MouseButton1Click:Connect(function()
+        local char = player.Character or player.CharacterAdded:Wait()
+        local humanoid = char:WaitForChild("Humanoid")
+        local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid)
+        local anim = Instance.new("Animation")
+        anim.AnimationId = "rbxassetid://81636895937131"
+        if not track or not track.IsPlaying then
+            track = animator:LoadAnimation(anim)
+            track.Priority = Enum.AnimationPriority.Action
+            track:Play()
+        else
+            track:Stop()
+            track = nil
+        end
+    end)
+
+    -- ===== Resizing Logic =====
+    local resizeCorner = Instance.new("Frame", frame)
+    resizeCorner.Size = UDim2.new(0,20,0,20)
+    resizeCorner.Position = UDim2.new(1,-20,1,-20)
+    resizeCorner.BackgroundColor3 = Color3.fromRGB(100,100,100)
+    resizeCorner.AnchorPoint = Vector2.new(0,0)
+    resizeCorner.Visible = true
+    resizeCorner.ZIndex = 10
+
+    local resizing = false
+    local mouse = player:GetMouse()
+
+    resizeCorner.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            resizing = true
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            resizing = false
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local delta = mouse.X - frame.AbsolutePosition.X
+            local deltaY = mouse.Y - frame.AbsolutePosition.Y
+            frame.Size = UDim2.new(0, math.clamp(delta,150,600), 0, math.clamp(deltaY,100,400))
+        end
+    end)
+end
